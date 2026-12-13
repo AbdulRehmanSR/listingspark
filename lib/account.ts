@@ -1,33 +1,34 @@
 "use client";
-// Demo account stored in the browser. In production, replace with real auth
-// and a database (e.g. Supabase) so plans and usage are enforced server-side.
+// Demo account stored in the browser. Before charging real customers, move
+// this to real auth + a database so plans and limits are enforced server-side.
 import { PLANS, type PlanId } from "./plans";
-import type { Listing } from "./schema";
+import type { AuditResult } from "./audit/types";
+import type { Agency, Proposal } from "./proposal/schema";
 
-export interface HistoryItem {
+export interface SavedProposal {
   id: string;
   createdAt: string;
-  productName: string;
-  platform: string;
-  listing: Listing;
+  audit: AuditResult; // screenshots stripped to save space
+  proposal: Proposal;
 }
 
 export interface Account {
   plan: PlanId;
-  usageMonth: string; // YYYY-MM
+  usageMonth: string;
   usageCount: number;
-  brandVoice: string;
-  history: HistoryItem[];
+  agency: Agency | null;
+  brandColor: string;
+  history: SavedProposal[];
 }
 
-const KEY = "listingspark.account.v1";
+const KEY = "pitchshot.account.v1";
 const thisMonth = () => new Date().toISOString().slice(0, 7);
-
 const fresh = (): Account => ({
   plan: "free",
   usageMonth: thisMonth(),
   usageCount: 0,
-  brandVoice: "",
+  agency: null,
+  brandColor: "#4f46e5",
   history: [],
 });
 
@@ -46,7 +47,12 @@ export function loadAccount(): Account {
 }
 
 export function saveAccount(acc: Account): void {
-  localStorage.setItem(KEY, JSON.stringify(acc));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(acc));
+  } catch {
+    // Storage full: drop the oldest history and retry once.
+    localStorage.setItem(KEY, JSON.stringify({ ...acc, history: acc.history.slice(0, 5) }));
+  }
 }
 
 export function remaining(acc: Account): number | null {

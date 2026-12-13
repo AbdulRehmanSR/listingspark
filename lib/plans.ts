@@ -4,8 +4,7 @@ export interface Plan {
   id: PlanId;
   name: string;
   price: number; // USD per month
-  monthlyLimit: number | null; // null = unlimited
-  variants: number; // description variants per generation
+  monthlyLimit: number | null; // proposals per month, null = unlimited
   features: string[];
 }
 
@@ -14,31 +13,24 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "free",
     name: "Free",
     price: 0,
-    monthlyLimit: 5,
-    variants: 1,
+    monthlyLimit: 3,
     features: [
-      "5 listings per month",
-      "Shopify, Amazon, Etsy & eBay formats",
-      "SEO title, bullets, meta description & tags",
+      "3 proposals per month",
+      "Full 15-point website audit",
+      "Proposal PDF + cold email",
+      "Includes a small 'Made with PitchShot' footer",
     ],
   },
   pro: {
     id: "pro",
     name: "Pro",
-    price: 19,
+    price: 49,
     monthlyLimit: null,
-    variants: 3,
     features: [
-      "Unlimited listings",
-      "3 description variants per product to A/B test",
-      "Saved brand voice applied to every listing",
-      "Full listing history",
+      "Unlimited proposals",
+      "Your brand colour, no PitchShot footer",
+      "Follow-up email for every prospect",
+      "Saved history of every proposal",
     ],
   },
 };
-
-export const PLATFORMS = ["Shopify", "Amazon", "Etsy", "eBay"] as const;
-export type Platform = (typeof PLATFORMS)[number];
-
-export const TONES = ["Friendly", "Premium", "Playful", "Technical", "Minimal"] as const;
-export type Tone = (typeof TONES)[number];

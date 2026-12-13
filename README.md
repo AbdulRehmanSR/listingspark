@@ -1,44 +1,43 @@
-# ListingSpark
+# PitchShot
 
-AI product descriptions for online sellers. Paste rough product notes and get an SEO title, description variants, bullet points, a meta description and tags for Shopify, Amazon, Etsy or eBay.
+Paste a prospect's website and get a branded proposal that wins the client.
 
-**Status: working demo.** The generator, the free/Pro plans and the usage limits all work. Checkout is **mocked**, so no money is taken yet. See [Going live](#going-live).
+PitchShot audits any business website with **15 real checks** (speed, mobile, HTTPS, Google title and description, headline, broken links, tap-to-call and contact form, call to action, reviews, analytics, social previews, alt text, structured data, sitemap, outdated footer). It then turns the findings into a persuasive proposal PDF, a cold email and a follow-up email.
+
+Built for freelancers and agencies that sell website and marketing services to small businesses.
+
+**Status: working demo.** The audits are real. Checkout is **mocked** and the plans and usage are stored in the browser. See [Going live](#going-live).
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: add ANTHROPIC_API_KEY for real AI copy
-npm run dev                  # http://localhost:3000
+npm run dev        # http://localhost:3000
 ```
 
-Without `ANTHROPIC_API_KEY` the app runs in **demo mode** and returns templated sample copy, so you can click through everything at no cost. To get a key, create one under Settings → API keys at https://platform.claude.com.
+## Environment variables (set them in Vercel → Settings → Environment Variables)
 
-## What's inside
+| Name | Needed? | What it does |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Recommended | Claude writes the proposal and emails, tailored to each business. Without it, a template built from the same real findings is used. Get one at platform.claude.com → Settings → API keys, and **set a monthly spend limit** there. |
+| `PAGESPEED_API_KEY` | Recommended | Adds Google's mobile and desktop speed scores and **screenshots of the prospect's site** to the proposal. It's free: in Google Cloud Console, enable "PageSpeed Insights API" and create an API key. Without it, the app uses its own simpler speed timing and no screenshots. |
+
+## How it works
 
 | Path | What it does |
 |---|---|
-| `app/page.tsx` | Landing page: hero, before/after example, how it works, pricing, FAQ |
-| `app/app/page.tsx` | The generator, usage meter, variants, brand voice and history |
-| `app/checkout/page.tsx` | **Mock** checkout that switches the browser to Pro |
-| `app/api/generate/route.ts` | Calls Claude (`claude-opus-5-5`, low effort, structured JSON output, server-side refusal fallback) |
-| `lib/plans.ts` | Plan limits and prices: edit them here |
-| `lib/account.ts` | Demo account (plan, usage, history) kept in `localStorage` |
+| `lib/audit/` | The audit engine. `safeFetch.ts` downloads pages and refuses private or internal addresses. `checks.ts` holds the 15 checks. `pagespeed.ts` calls Google PageSpeed. `run.ts` builds the score. |
+| `app/api/audit` | POST `{url}` → audit result |
+| `app/api/proposal` | POST `{audit, agency}` → proposal (Claude `claude-opus-5-5`, structured output, can only use the audit's findings) |
+| `components/ProposalView.tsx` | The proposal document (prints to PDF) |
+| `app/app/page.tsx` | The app: agency details, URL box, progress, proposal, emails, history |
+| `lib/plans.ts` | Free (3 a month, PitchShot footer) and Pro ($49/month): edit prices and limits here |
 
-**Cost per listing:** about 1–3¢ in API usage, so a $19 Pro customer stays profitable unless they write hundreds of listings a month. A per-IP limit (30 per hour) in the API route protects your bill.
+The "Made with PitchShot" footer on free proposals is free marketing: every proposal a free user sends shows your product to a business owner.
 
 ## Going live
 
-The demo keeps the plan and usage in the browser, so anyone could bypass the limits. Before charging real customers:
-
-1. **Accounts and database:** add Supabase Auth and a `profiles` table (`plan`, `usage_month`, `usage_count`, `brand_voice`). Then check the plan and limits inside `/api/generate`, not in the browser.
-2. **Payments:** replace `app/checkout` with Stripe Checkout (or Lemon Squeezy, if Stripe isn't available in your country). Add a webhook that sets `plan = 'pro'` on `checkout.session.completed` and back to `free` on `customer.subscription.deleted`. Link "Cancel Pro" to the Stripe Customer Portal.
-3. **Deploy:** push to GitHub, import the repository in Vercel and set `ANTHROPIC_API_KEY` plus your Stripe and Supabase keys.
-4. **Legal:** add a Terms page and a Privacy page before taking payments.
-
-## Getting customers (the part that actually makes money)
-
-- Post before/after examples in Shopify, Etsy and Amazon seller communities (Reddit, Facebook groups, forums).
-- Offer free listing rewrites to 10 sellers in exchange for feedback and testimonials.
-- Write SEO pages such as "Etsy description generator" and "Amazon bullet point generator" that link to the free tier.
-- List it in the Shopify App Store later. That's where the buyers already are.
+1. **Accounts and database:** add Supabase Auth and a table for plan, usage and saved proposals, then check limits inside the API routes.
+2. **Payments:** replace `app/checkout` with Stripe Checkout and a webhook that sets the user's plan.
+3. **Abuse protection:** the per-IP limit in `lib/rateLimit.ts` lives in memory only. Rely on your Anthropic spend limit, and add a real limiter (for example Upstash) before you get traffic.
+4. **Legal:** add Terms and Privacy pages.
